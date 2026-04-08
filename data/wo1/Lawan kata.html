@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Kuis Hanzi Lawan Kata</title>
+    <style>
+        :root {
+            --primary: #1a2a6c;
+            --accent: #b21f1f;
+            --gold: #fdbb2d;
+            --bg: #2c3e50;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            font-family: "SimSun", "NSimSun", serif;
+            overflow: hidden;
+        }
+
+        /* Container 3:4 Aspect Ratio */
+        .game-container {
+            background: linear-gradient(145deg, #ffffff, #e6e6e6);
+            width: 90vw;
+            height: 120vw; /* Rasio 3:4 */
+            max-width: 450px;
+            max-height: 600px;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            box-sizing: border-box;
+            position: relative;
+        }
+
+        .header {
+            text-align: center;
+            height: 15%;
+        }
+
+        .score-board {
+            font-size: 1.2rem;
+            color: var(--primary);
+            font-weight: bold;
+        }
+
+        .question-area {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+        }
+
+        .target-label {
+            font-size: 1rem;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .target-hanzi {
+            font-size: 5rem; /* Font SimSun sangat jelas di ukuran ini */
+            color: var(--primary);
+            margin: 0;
+            font-weight: bold;
+        }
+
+        .translation {
+            font-size: 1.2rem;
+            color: var(--accent);
+            margin-bottom: 20px;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: repeat(3, 1fr);
+            gap: 10px;
+            height: 45%;
+        }
+
+        button {
+            font-family: "SimSun", "NSimSun", serif;
+            font-size: 1.8rem;
+            border: 2px solid var(--primary);
+            background: white;
+            color: var(--primary);
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.1s;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        button:active {
+            transform: scale(0.95);
+            background-color: var(--gold);
+        }
+
+        /* Overlay untuk Kalah */
+        #overlay {
+            display: none;
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(178, 31, 31, 0.9);
+            color: white;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border-radius: 15px;
+            z-index: 10;
+            text-align: center;
+        }
+
+        .btn-restart {
+            margin-top: 20px;
+            padding: 10px 30px;
+            font-size: 1.2rem;
+            background: var(--gold);
+            border: none;
+            color: var(--primary);
+        }
+    </style>
+</head>
+<body>
+
+<div class="game-container">
+    <div class="header">
+        <div class="score-board">SKOR: <span id="score">0</span></div>
+    </div>
+
+    <div class="question-area">
+        <div class="target-label">Lawan Kata:</div>
+        <div class="target-hanzi" id="q-hanzi">大</div>
+        <div class="translation" id="q-trans">Besar</div>
+    </div>
+
+    <div class="options-grid" id="options">
+        </div>
+
+    <div id="overlay">
+        <h1 style="font-size: 3rem;">Salah!</h1>
+        <p>Permainan Dimulai Ulang</p>
+        <p id="final-info"></p>
+        <button class="btn-restart" onclick="initGame()">Coba Lagi</button>
+    </div>
+</div>
+
+<script>
+    const dataLengkap = [
+        {h: "大", l: "小", t: "Besar"}, {h: "多", l: "少", t: "Banyak"}, {h: "高", l: "矮", t: "Tinggi"},
+        {h: "长", l: "短", t: "Panjang"}, {h: "热", l: "冷", t: "Panas"}, {h: "快", l: "慢", t: "Cepat"},
+        {h: "新", l: "旧", t: "Baru"}, {h: "好", l: "坏", t: "Baik"}, {h: "胖", l: "瘦", t: "Gemuk"},
+        {h: "重", l: "轻", t: "Berat"}, {h: "开", l: "关", t: "Buka"}, {h: "上", l: "下", t: "Atas"},
+        {h: "左", l: "右", t: "Kiri"}, {h: "前", l: "后", t: "Depan"}, {h: "进", l: "出", t: "Masuk"},
+        {h: "买", l: "卖", t: "Beli"}, {h: "来", l: "去", t: "Datang"}, {h: "有", l: "无", t: "Ada"},
+        {h: "对", l: "错", t: "Benar"}, {h: "难", l: "易", t: "Sulit"}, {h: "干", l: "湿", t: "Kering"},
+        {h: "亮", l: "暗", t: "Terang"}, {h: "软", l: "硬", t: "Lunak"}, {h: "厚", l: "薄", t: "Tebal"},
+        {h: "深", l: "浅", t: "Dalam"}, {h: "贵", l: "便宜", t: "Mahal"}, {h: "远", l: "近", t: "Jauh"},
+        {h: "老", l: "年轻", t: "Tua"}, {h: "甜", l: "苦", t: "Manis"}, {h: "宽", l: "窄", t: "Lebar"},
+        {h: "空", l: "满", t: "Kosong"}, {h: "活", l: "死", t: "Hidup"}, {h: "醒", l: "睡", t: "Bangun"},
+        {h: "高兴", l: "难过", t: "Senang"}, {h: "强", l: "弱", t: "Kuat"}, {h: "干净", l: "脏", t: "Bersih"},
+        {h: "安全", l: "危险", t: "Aman"}, {h: "方便", l: "麻烦", t: "Praktis"}, {h: "成功", l: "失败", t: "Sukses"},
+        {h: "喜欢", l: "讨厌", t: "Suka"}, {h: "开始", l: "结束", t: "Mulai"}, {h: "增加", l: "减少", t: "Bertambah"},
+        {h: "升", l: "降", t: "Naik"}, {h: "赢", l: "输", t: "Menang"}, {h: "借", l: "还", t: "Pinjam"},
+        {h: "收", l: "发", t: "Terima"}, {h: "问", l: "答", t: "Tanya"}, {h: "推", l: "拉", t: "Dorong"},
+        {h: "站", l: "坐", t: "Berdiri"}, {h: "笑", l: "哭", t: "Tertawa"}, {h: "美", l: "丑", t: "Cantik"},
+        {h: "善", l: "恶", t: "Baik Hati"}, {h: "真", l: "假", t: "Nyata"}, {h: "方", l: "圆", t: "Persegi"},
+        {h: "平", l: "陡", t: "Datar"}, {h: "浓", l: "淡", t: "Kental"}, {h: "密", l: "疏", t: "Padat"},
+        {h: "生", l: "熟", t: "Mentah"}, {h: "爱", l: "恨", t: "Cinta"}, {h: "内", l: "外", t: "Dalam"},
+        {h: "东", l: "西", t: "Timur"}, {h: "南", l: "北", t: "Selatan"}, {h: "加", l: "减", t: "Tambah"},
+        {h: "得", l: "失", t: "Dapat"}, {h: "起", l: "落", t: "Bangkit"}, {h: "存", l: "取", t: "Simpan"},
+        {h: "胜", l: "负", t: "Menang"}, {h: "正", l: "反", t: "Lurus"}, {h: "松", l: "紧", t: "Longgar"},
+        {h: "直", l: "弯", t: "Lurus"}, {h: "聚", l: "散", t: "Berkumpul"}, {h: "静", l: "闹", t: "Sunyi"},
+        {h: "浮", l: "沉", t: "Terapung"}, {h: "盈", l: "亏", t: "Laba"}, {h: "赠", l: "夺", t: "Memberi"}
+    ];
+
+    let currentQuestions = [];
+    let currentIndex = 0;
+    let score = 0;
+
+    function shuffle(array) {
+        return array.sort(() => Math.random() - 0.5);
+    }
+
+    function initGame() {
+        score = 0;
+        currentIndex = 0;
+        document.getElementById('score').innerText = score;
+        document.getElementById('overlay').style.display = 'none';
+        currentQuestions = shuffle([...dataLengkap]);
+        showQuestion();
+    }
+
+    function showQuestion() {
+        const item = currentQuestions[currentIndex];
+        document.getElementById('q-hanzi').innerText = item.h;
+        document.getElementById('q-trans').innerText = item.t;
+
+        // Ambil 5 jawaban salah secara acak
+        let distractors = dataLengkap
+            .filter(d => d.l !== item.l)
+            .map(d => d.l);
+        distractors = shuffle(distractors).slice(0, 5);
+
+        // Gabungkan dengan jawaban benar dan acak
+        let options = shuffle([item.l, ...distractors]);
+
+        const grid = document.getElementById('options');
+        grid.innerHTML = '';
+        options.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.innerText = opt;
+            btn.onclick = () => checkAnswer(opt, item.l);
+            grid.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(selected, correct) {
+        if (selected === correct) {
+            score++;
+            document.getElementById('score').innerText = score;
+            currentIndex++;
+            if (currentIndex < currentQuestions.length) {
+                showQuestion();
+            } else {
+                alert("Luar biasa! Anda menyelesaikan semua soal!");
+                initGame();
+            }
+        } else {
+            gameOver(correct);
+        }
+    }
+
+    function gameOver(correct) {
+        const overlay = document.getElementById('overlay');
+        const info = document.getElementById('final-info');
+        info.innerHTML = `Jawaban yang benar adalah: <br><span style="font-size:3rem">${correct}</span>`;
+        overlay.style.display = 'flex';
+    }
+
+    // Mulai pertama kali
+    initGame();
+</script>
+
+</body>
+</html>
